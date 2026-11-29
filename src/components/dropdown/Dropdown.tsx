@@ -15,7 +15,7 @@ import {
   Children,
   cloneElement,
   ReactNode,
-  useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -29,6 +29,7 @@ import { DropdownElement } from './DropdownElement';
 
 interface Props extends CommonProps {
   label?: string | null;
+  renderItems?: () => ReactNode[];
   cardActions?: boolean;
   variant?: 'secondary';
   cypressRef?: string;
@@ -119,7 +120,15 @@ export function Dropdown(props: Props) {
 
   const isSecondary = props.variant === 'secondary';
 
-  const [children, setChildren] = useState<ReactNode[]>();
+  const children = useMemo(
+    () =>
+      isContentMounted
+        ? Children.toArray(
+            props.renderItems ? props.renderItems() : props.children
+          )
+        : [],
+    [isContentMounted, props.children, props.renderItems]
+  );
 
   const getPropsWithChildType = (
     childType: string | typeof DropdownElement,
@@ -143,10 +152,6 @@ export function Dropdown(props: Props) {
   useClickAway(ref, () => {
     visible && setVisible(false);
   });
-
-  useEffect(() => {
-    setChildren(Children.toArray(props.children));
-  }, [props.children]);
 
   return (
     <div ref={ref}>

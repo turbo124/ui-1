@@ -12,6 +12,7 @@
 /build
 /dist
 /dist-testing
+/dist-table-performance
 
 # misc
 .DS_Store

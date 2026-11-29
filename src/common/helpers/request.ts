@@ -42,6 +42,10 @@ client.interceptors.response.use(
     return response;
   },
   (error: AxiosError<ValidationBag>) => {
+    if (error.code === 'ERR_CANCELED') {
+      return Promise.reject(error);
+    }
+
     const url = error.response?.config.url;
 
     if (error.code === 'ERR_NETWORK') {

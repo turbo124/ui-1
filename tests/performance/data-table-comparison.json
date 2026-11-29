@@ -1,0 +1,221 @@
+{
+  "baselineRevision": "ca4a7ad7935bf3982c87911f4dc44856bcdde59c",
+  "optimizedRevision": "working tree",
+  "environment": {
+    "node": "v22.22.2",
+    "platform": "linux",
+    "architecture": "x64",
+    "react": "18.3.1",
+    "playwright": "1.58.2"
+  },
+  "method": {
+    "build": "Production build with React profiling enabled, real shared table/query/resize components, synthetic HTTP data and account services.",
+    "workload": "10 columns; startup at 10, 50, and 100 rows; additional startup at 100 rows with 12 custom actions per row; unchanged refresh and selection at 100 rows; one column drag with 30 moves, one per animation frame.",
+    "samples": "Five startup samples per size and five refresh samples per browser. Selection and drag are single diagnostic runs.",
+    "timing": "Startup measures parsed HTTP response to an animation frame with rows present and pointer events enabled. Render timings sum React Profiler actualDuration; they exclude layout, paint, and network. Drag frame intervals include browser scheduling and layout.",
+    "limitation": "Controlled component measurements on one host, not production telemetry or an external industry benchmark. No API business logic is exercised.",
+    "reproduce": "Use TABLE_PERFORMANCE_SOURCE pointing to the baseline checkout and TABLE_PERFORMANCE_BASELINE=1 for the baseline. Set TABLE_PERFORMANCE_RESULTS_DIR for each run, then invoke this script with the two directories and an output path."
+  },
+  "browsers": {
+    "chromium": {
+      "baseline": {
+        "version": "145.0.7632.6",
+        "startup": {
+          "10": {
+            "responseToInteractiveMedianMs": 35.7,
+            "reactRenderMedianMs": 20.2,
+            "formatterCallsMedian": 200
+          },
+          "50": {
+            "responseToInteractiveMedianMs": 75.1,
+            "reactRenderMedianMs": 30.2,
+            "formatterCallsMedian": 1500
+          },
+          "100": {
+            "responseToInteractiveMedianMs": 153.5,
+            "reactRenderMedianMs": 42.9,
+            "formatterCallsMedian": 4000
+          }
+        },
+        "startupWithTwelveCustomActions": {
+          "responseToInteractiveMedianMs": 158.9,
+          "reactRenderMedianMs": 46.7,
+          "actionFactoryCallsMedian": 14800
+        },
+        "unchangedRefresh": {
+          "reactRenderMedianMs": 33.4,
+          "mountsMedian": 100,
+          "unmountsMedian": 100,
+          "formatterCallsMedian": 5000,
+          "reactCommitsMedian": 9
+        },
+        "selection": {
+          "mounts": 0,
+          "unmounts": 0,
+          "formats": 2000,
+          "commits": 4,
+          "renderMs": 5.799999997019768,
+          "writes": 0,
+          "actions": 0
+        },
+        "drag": {
+          "reactRenderMs": 115.7,
+          "reactCommits": 32,
+          "writesDuringDrag": 30,
+          "totalStorageWrites": 30,
+          "frameMedianMs": 27.4,
+          "frameP95Ms": 33.6
+        }
+      },
+      "after": {
+        "version": "145.0.7632.6",
+        "startup": {
+          "10": {
+            "responseToInteractiveMedianMs": 14.6,
+            "reactRenderMedianMs": 12.8,
+            "formatterCallsMedian": 100
+          },
+          "50": {
+            "responseToInteractiveMedianMs": 33.9,
+            "reactRenderMedianMs": 26.1,
+            "formatterCallsMedian": 500
+          },
+          "100": {
+            "responseToInteractiveMedianMs": 52.1,
+            "reactRenderMedianMs": 38.6,
+            "formatterCallsMedian": 1000
+          }
+        },
+        "startupWithTwelveCustomActions": {
+          "responseToInteractiveMedianMs": 58.7,
+          "reactRenderMedianMs": 42.6,
+          "actionFactoryCallsMedian": 0
+        },
+        "unchangedRefresh": {
+          "reactRenderMedianMs": 2.3,
+          "mountsMedian": 0,
+          "unmountsMedian": 0,
+          "formatterCallsMedian": 0,
+          "reactCommitsMedian": 2
+        },
+        "selection": {
+          "mounts": 0,
+          "unmounts": 0,
+          "formats": 10,
+          "commits": 3,
+          "renderMs": 2.699999999254942,
+          "writes": 0,
+          "actions": 0
+        },
+        "drag": {
+          "reactRenderMs": 0.3,
+          "reactCommits": 2,
+          "writesDuringDrag": 0,
+          "totalStorageWrites": 1,
+          "frameMedianMs": 16.7,
+          "frameP95Ms": 16.8
+        }
+      }
+    },
+    "firefox": {
+      "baseline": {
+        "version": "146.0.1",
+        "startup": {
+          "10": {
+            "responseToInteractiveMedianMs": 47,
+            "reactRenderMedianMs": 30,
+            "formatterCallsMedian": 200
+          },
+          "50": {
+            "responseToInteractiveMedianMs": 109,
+            "reactRenderMedianMs": 65,
+            "formatterCallsMedian": 1500
+          },
+          "100": {
+            "responseToInteractiveMedianMs": 229,
+            "reactRenderMedianMs": 113,
+            "formatterCallsMedian": 3000
+          }
+        },
+        "startupWithTwelveCustomActions": {
+          "responseToInteractiveMedianMs": 209,
+          "reactRenderMedianMs": 107,
+          "actionFactoryCallsMedian": 11100
+        },
+        "unchangedRefresh": {
+          "reactRenderMedianMs": 71,
+          "mountsMedian": 100,
+          "unmountsMedian": 100,
+          "formatterCallsMedian": 3000,
+          "reactCommitsMedian": 7
+        },
+        "selection": {
+          "mounts": 0,
+          "unmounts": 0,
+          "formats": 2000,
+          "commits": 4,
+          "renderMs": 7,
+          "writes": 0,
+          "actions": 0
+        },
+        "drag": {
+          "reactRenderMs": 261,
+          "reactCommits": 31,
+          "writesDuringDrag": 30,
+          "totalStorageWrites": 30,
+          "frameMedianMs": 23.5,
+          "frameP95Ms": 33
+        }
+      },
+      "after": {
+        "version": "146.0.1",
+        "startup": {
+          "10": {
+            "responseToInteractiveMedianMs": 18,
+            "reactRenderMedianMs": 21,
+            "formatterCallsMedian": 100
+          },
+          "50": {
+            "responseToInteractiveMedianMs": 62,
+            "reactRenderMedianMs": 55,
+            "formatterCallsMedian": 500
+          },
+          "100": {
+            "responseToInteractiveMedianMs": 113,
+            "reactRenderMedianMs": 88,
+            "formatterCallsMedian": 1000
+          }
+        },
+        "startupWithTwelveCustomActions": {
+          "responseToInteractiveMedianMs": 109,
+          "reactRenderMedianMs": 91,
+          "actionFactoryCallsMedian": 0
+        },
+        "unchangedRefresh": {
+          "reactRenderMedianMs": 3,
+          "mountsMedian": 0,
+          "unmountsMedian": 0,
+          "formatterCallsMedian": 0,
+          "reactCommitsMedian": 2
+        },
+        "selection": {
+          "mounts": 0,
+          "unmounts": 0,
+          "formats": 10,
+          "commits": 3,
+          "renderMs": 4,
+          "writes": 0,
+          "actions": 0
+        },
+        "drag": {
+          "reactRenderMs": 1,
+          "reactCommits": 2,
+          "writesDuringDrag": 0,
+          "totalStorageWrites": 1,
+          "frameMedianMs": 17,
+          "frameP95Ms": 19
+        }
+      }
+    }
+  }
+}

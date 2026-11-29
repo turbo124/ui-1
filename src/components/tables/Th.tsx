@@ -12,7 +12,10 @@ import classNames from 'classnames';
 import React, { ReactNode, useCallback, useState } from 'react';
 import styled from 'styled-components';
 import { useColorScheme } from '$app/common/colors';
-import { useResizeColumn } from '$app/common/hooks/useResizeColumn';
+import {
+  columnWidthStyle,
+  useResizeColumn,
+} from '$app/common/hooks/useResizeColumn';
 import CommonProps from '../../common/interfaces/common-props.interface';
 import { ChevronDown } from '../icons/ChevronDown';
 import { ChevronUp } from '../icons/ChevronUp';
@@ -60,7 +63,7 @@ export function Th$(props: Props) {
     currentWidth,
     handleMouseDown,
     handleDoubleClick,
-    handleMouseMove,
+    handleClickCapture,
     isResizing,
   } = useResizeColumn(props.resizable);
 
@@ -84,7 +87,7 @@ export function Th$(props: Props) {
       style={{
         color: props.textColor || colors.$17,
         borderColor: colors.$20,
-        width: currentWidth,
+        width: columnWidthStyle(props.resizable, currentWidth),
         ...props.style,
       }}
       onMouseDown={handleMouseDown}
@@ -100,7 +103,7 @@ export function Th$(props: Props) {
           'cursor-pointer': props.onClick,
         }
       )}
-      onMouseMove={handleMouseMove}
+      onClickCapture={handleClickCapture}
       onClick={props.onClick}
     >
       <div
@@ -116,7 +119,7 @@ export function Th$(props: Props) {
             className="flex items-center space-x-1 overflow-hidden whitespace-nowrap text-ellipsis cursor-pointer"
             onClick={handleClick}
             style={{
-              width: currentWidth !== -1 ? currentWidth : 'auto',
+              width: currentWidth !== -1 ? '100%' : 'auto',
             }}
           >
             <span className="overflow-hidden whitespace-nowrap text-ellipsis">
