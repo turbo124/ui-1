@@ -43,17 +43,26 @@ import {
   isProduction,
 } from '$app/common/helpers';
 import {
+  assertUniqueDataTableColumns,
   buildDateRangeQueryParameter,
+  getDataTableColumnKey,
+  getDataTableColumnWidthKey,
   normalizeColumnName,
 } from '$app/common/helpers/data-table';
+import { currentToken } from '$app/common/helpers/company-session';
 import { request } from '$app/common/helpers/request';
 import { route } from '$app/common/helpers/route';
 import { toast } from '$app/common/helpers/toast/toast';
-import { useCurrentCompanyUser } from '$app/common/hooks/useCurrentCompanyUser';
+import {
+  useCurrentCompanyUser,
+  useGetCurrentCompanyUser,
+} from '$app/common/hooks/useCurrentCompanyUser';
 import { useDataTableOptions } from '$app/common/hooks/useDataTableOptions';
 import { useDataTablePreferences } from '$app/common/hooks/useDataTablePreferences';
 import { useDataTableUtilities } from '$app/common/hooks/useDataTableUtilities';
+import { useDebouncedTableSave } from '$app/common/hooks/useDebouncedTableSave';
 import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import { useMigrateColumnWidths } from '$app/common/hooks/useResizeColumn';
 import { refetchByUrl } from '$app/common/hooks/useRefetch';
 import CommonProps from '$app/common/interfaces/common-props.interface';
 import { GenericSingleResourceResponse } from '$app/common/interfaces/generic-api-response';
@@ -241,10 +250,14 @@ function DataTableCheckbox({
   resourceId,
   resource,
   dataLength,
+  onToggle,
+  onSelectAll,
 }: {
   resourceId?: string;
   resource: string;
   dataLength?: number;
+  onToggle?: (id: string) => void;
+  onSelectAll?: () => void;
 }) {
   const selectionAtom = useMemo(
     () =>
@@ -258,6 +271,16 @@ function DataTableCheckbox({
   );
   const checked = useAtomValue(selectionAtom);
 
+  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    event.stopPropagation();
+
+    if (resourceId) {
+      onToggle?.(resourceId);
+    } else {
+      onSelectAll?.();
+    }
+  };
+
   if (resourceId) {
     return (
       <Checkbox
@@ -266,17 +289,31 @@ function DataTableCheckbox({
         value={resourceId}
         id={resourceId}
         cypressRef="dataTableCheckbox"
+        onChange={handleInputChange}
       />
     );
   }
 
-  return <Checkbox checked={checked} />;
+  return <Checkbox checked={checked} onChange={handleInputChange} />;
 }
 
 const EMPTY_ROWS: never[] = [];
 
+function getTableAuthScope(user: ReturnType<typeof useCurrentCompanyUser>) {
+  return JSON.stringify([
+    user?.company?.id,
+    user?.user?.id,
+    user?.permissions,
+    user?.permissions_updated_at,
+    user?.is_admin,
+    user?.is_owner,
+  ]);
+}
+
 export function DataTable<T extends object>(props: Props<T>) {
   const companyUser = useCurrentCompanyUser();
+  const getCurrentCompanyUser = useGetCurrentCompanyUser();
+  const authScope = getTableAuthScope(companyUser);
   const serializedHeaders =
     props.endpointHeaders &&
     JSON.stringify(
@@ -289,27 +326,50 @@ export function DataTable<T extends object>(props: Props<T>) {
     () => (serializedHeaders ? sha256(serializedHeaders) : undefined),
     [serializedHeaders]
   );
-  // Reset local selection/preferences on scope changes and partition the cache.
-  // Keep existing query-key prefixes so URL-based invalidation still works.
+  const activeHeaderScope = useRef(headerScope);
+  activeHeaderScope.current = headerScope;
+  const requestToken = companyUser?.token?.token ?? currentToken();
+  const canSavePreferences = useCallback(
+    () =>
+      getTableAuthScope(getCurrentCompanyUser()) === authScope &&
+      currentToken() === requestToken &&
+      activeHeaderScope.current === headerScope,
+    [getCurrentCompanyUser, authScope, headerScope, requestToken]
+  );
+  const baseEndpoint = new URL(
+    props.useDocuNinjaApi
+      ? docuNinjaEndpoint(props.endpoint)
+      : endpoint(props.endpoint)
+  );
+  // Query parameters identify requests, not component lifetime. Record callers
+  // explicitly identify their scope so presentation changes retain table state.
   const scopeKey = JSON.stringify([
-    companyUser?.company?.id,
-    companyUser?.user?.id,
-    companyUser?.permissions,
-    companyUser?.permissions_updated_at,
-    companyUser?.is_admin,
-    companyUser?.is_owner,
-    props.endpoint,
+    authScope,
+    baseEndpoint.origin,
+    baseEndpoint.pathname,
     props.resource,
     props.recordScopeId,
     props.useDocuNinjaApi,
     headerScope,
   ]);
 
-  return <DataTableContent key={scopeKey} {...props} scopeKey={scopeKey} />;
+  return (
+    <DataTableContent
+      key={scopeKey}
+      {...props}
+      scopeKey={scopeKey}
+      baseEndpoint={baseEndpoint.href}
+      canSavePreferences={canSavePreferences}
+    />
+  );
 }
 
 function DataTableContent<T extends object>(
-  props: Props<T> & { scopeKey: string }
+  props: Props<T> & {
+    scopeKey: string;
+    baseEndpoint: string;
+    canSavePreferences: () => boolean;
+  }
 ) {
   const [t] = useTranslation();
 
@@ -324,18 +384,12 @@ function DataTableContent<T extends object>(
     [colors.$20]
   );
 
-  const [baseEndpoint] = useState(
-    () =>
-      new URL(
-        props.useDocuNinjaApi
-          ? docuNinjaEndpoint(props.endpoint)
-          : endpoint(props.endpoint)
-      )
-  );
-
   // A render owns its URL. Effects and overlapping requests must never mutate
   // the endpoint captured by another query.
-  const apiEndpoint = new URL(baseEndpoint.href);
+  const apiEndpoint = new URL(props.baseEndpoint);
+  // Preference defaults must come from the endpoint before request parameters
+  // overwrite them with the user's current sort/filter state.
+  const preferenceEndpoint = new URL(props.baseEndpoint);
 
   const setInvalidationQueryAtom = useSetAtom(invalidationQueryAtom);
   const setFullTableLatestDataAtom = useSetAtom(fullTableLatestDataAtom);
@@ -437,7 +491,7 @@ function DataTableContent<T extends object>(
   }, []);
 
   const { handleUpdateTableFilters } = useDataTablePreferences({
-    apiEndpoint,
+    apiEndpoint: preferenceEndpoint,
     isInitialConfiguration,
     customFilter,
     setCurrentPage,
@@ -553,33 +607,32 @@ function DataTableContent<T extends object>(
     setIsInitialConfiguration(false);
   }, []);
 
-  const savePreferencesRef = useRef(handleUpdateTableFilters);
-  savePreferencesRef.current = handleUpdateTableFilters;
-  useEffect(() => {
-    if (!arePreferencesApplied) return;
-    const timeout = setTimeout(
-      () =>
-        savePreferencesRef.current(
-          filter,
-          sortedBy,
-          sort,
-          currentPage,
-          status,
-          perPage
-        ),
-      1500
-    );
-    return () => clearTimeout(timeout);
-  }, [
-    arePreferencesApplied,
-    filter,
-    sortedBy,
-    sort,
-    currentPage,
-    status,
-    perPage,
-    customFilter,
-  ]);
+  const preferenceValues = useMemo(
+    () => ({
+      filter,
+      sortedBy,
+      sort,
+      currentPage,
+      status,
+      perPage,
+      customFilter,
+    }),
+    [filter, sortedBy, sort, currentPage, status, perPage, customFilter]
+  );
+  useDebouncedTableSave({
+    enabled: arePreferencesApplied && !withoutStoringPreferences,
+    value: preferenceValues,
+    canSave: props.canSavePreferences,
+    save: (values) =>
+      handleUpdateTableFilters(
+        values.filter,
+        values.sortedBy,
+        values.sort,
+        values.currentPage,
+        values.status,
+        values.perPage
+      ),
+  });
 
   useEffect(() => {
     return () => {
@@ -882,17 +935,14 @@ function DataTableContent<T extends object>(
   }, [data, currentData.length, currentPage, isFetching, isError]);
 
   useEffect(() => {
-    if (
-      Number(perPage) < selected.length ||
-      Number(perPage) === selected.length
-    ) {
+    if (!isPending && !isError && Number(perPage) <= selected.length) {
       setSelected(
         currentData
           .map((resource: any) => resource.id)
           .filter((resourceId: string) => selected.includes(resourceId)) || []
       );
     }
-  }, [currentData, perPage]);
+  }, [currentData, perPage, isPending, isError]);
 
   useEffect(() => {
     const handleBulkCompleted = () => setSelected([]);
@@ -922,13 +972,30 @@ function DataTableContent<T extends object>(
     onSelectedResourcesChange?.(selectedResources);
   }, [selectedResources]);
 
-  const visibleColumns = useMemo(
+  const visibleColumns = useMemo(() => {
+    const columns = props.columns
+      .map((column, index) => ({
+        ...column,
+        sourceIndex: index,
+        displayKey: getDataTableColumnKey(column),
+        widthKey: getDataTableColumnWidthKey(
+          apiEndpoint.pathname,
+          getDataTableColumnKey(column)
+        ),
+      }))
+      .filter((column) => !excludeColumns.includes(column.id));
+    if (import.meta.env.DEV) assertUniqueDataTableColumns(columns);
+    return columns;
+  }, [props.columns, props.excludeColumns, apiEndpoint.pathname]);
+  const widthMigrations = useMemo(
     () =>
-      props.columns
-        .map((column, index) => ({ ...column, sourceIndex: index }))
-        .filter((column) => !excludeColumns.includes(column.id)),
-    [props.columns, props.excludeColumns]
+      visibleColumns.map((column) => ({
+        key: column.widthKey,
+        legacyKey: `${apiEndpoint.pathname}.${column.id}`,
+      })),
+    [visibleColumns, apiEndpoint.pathname]
   );
+  useMigrateColumnWidths(widthMigrations);
   const selectedIds = useMemo(() => new Set(selected), [selected]);
   const rowProps = useMemo(
     () => ({
@@ -1127,21 +1194,32 @@ function DataTableContent<T extends object>(
                 withoutVerticalPadding={styleOptions?.withoutThVerticalPadding}
                 textSize={styleOptions?.thTextSize}
                 disableUppercase={styleOptions?.disableThUppercase}
-                onClick={handleAllCheckboxClick}
+                onClick={(event: React.MouseEvent<HTMLTableCellElement>) => {
+                  if (
+                    (event.target as HTMLElement).closest(
+                      'input[type="checkbox"]'
+                    )
+                  ) {
+                    return;
+                  }
+
+                  handleAllCheckboxClick();
+                }}
               >
                 <DataTableCheckbox
                   resource={props.resource}
                   dataLength={currentData.length}
+                  onSelectAll={handleAllCheckboxClick}
                 />
               </Th>
             )}
 
-            {props.columns.map(
+            {visibleColumns.map(
               (column) =>
                 Boolean(!excludeColumns.includes(column.id)) && (
                   <Th
                     id={column.id}
-                    key={column.id}
+                    key={column.displayKey}
                     className={styleOptions?.thClassName}
                     isCurrentlyUsed={sortedBy === (column.sortKey ?? column.id)}
                     sortKey={column.sortKey}
@@ -1151,7 +1229,7 @@ function DataTableContent<T extends object>(
                     }}
                     childrenClassName={styleOptions?.thChildrenClassName}
                     textColor={styleOptions?.thTextColor}
-                    resizable={`${apiEndpoint.pathname}.${column.id}`}
+                    resizable={column.widthKey}
                     useOnlyCurrentSortDirectionIcon={
                       styleOptions?.useOnlyCurrentSortDirectionIcon
                     }
@@ -1252,7 +1330,6 @@ function DataTableContent<T extends object>(
                 resource={resource}
                 columns={visibleColumns}
                 props={rowProps}
-                tablePath={apiEndpoint.pathname}
                 isSelected={selectedIds.has(resource.id)}
                 handleCheckboxClick={handleCheckboxClick}
                 bulk={bulk}
@@ -1274,15 +1351,15 @@ function DataTableContent<T extends object>(
               <TFooter>
                 {!props.withoutActions && !hideEditableOptions && <Th></Th>}
 
-                {props.columns.map((column) => {
+                {visibleColumns.map((column) => {
                   const footerColumn = getFooterColumn(column.column);
 
                   return (
                     Boolean(!excludeColumns.includes(column.id)) && (
                       <Td
-                        key={column.id}
+                        key={column.displayKey}
                         customizeTextColor
-                        resizable={`${apiEndpoint.pathname}.${column.id}`}
+                        resizable={column.widthKey}
                       >
                         {footerColumn ? (
                           <div className="flex items-center space-x-3">
@@ -1351,15 +1428,17 @@ const DataTableRow = memo(function DataTableRow({
   resource,
   columns,
   props,
-  tablePath,
   isSelected,
   handleCheckboxClick,
   bulk,
 }: {
   resource: any;
-  columns: (DataTableColumns[number] & { sourceIndex: number })[];
+  columns: (DataTableColumns[number] & {
+    sourceIndex: number;
+    displayKey: string;
+    widthKey: string;
+  })[];
   props: RowOptions;
-  tablePath: string;
   isSelected: boolean;
   handleCheckboxClick: (id: string) => void;
   bulk: (action: 'archive' | 'restore' | 'delete', id?: string) => void;
@@ -1458,18 +1537,27 @@ const DataTableRow = memo(function DataTableRow({
       {!props.withoutActions && !hideEditableOptions && (
         <Td
           className="cursor-pointer"
-          onClick={() => handleCheckboxClick(resource.id)}
+          onClick={(event: React.MouseEvent<HTMLTableCellElement>) => {
+            if (
+              (event.target as HTMLElement).closest('input[type="checkbox"]')
+            ) {
+              return;
+            }
+
+            handleCheckboxClick(resource.id);
+          }}
         >
           <DataTableCheckbox
             resourceId={resource.id}
             resource={props.resource}
+            onToggle={handleCheckboxClick}
           />
         </Td>
       )}
 
       {columns.map((column) => (
         <Td
-          key={column.id}
+          key={column.displayKey}
           className={classNames(
             {
               'cursor-pointer': column.sourceIndex < 3,
@@ -1493,7 +1581,7 @@ const DataTableRow = memo(function DataTableRow({
             }
           }}
           withoutPadding={styleOptions?.withoutTdPadding}
-          resizable={`${tablePath}.${column.id}`}
+          resizable={column.widthKey}
         >
           {column.format
             ? column.format(resource[column.id], resource)

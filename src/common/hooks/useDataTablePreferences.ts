@@ -89,8 +89,7 @@ export function useDataTablePreferences(params: Params) {
   // use session storage; overview sub-tables use scoped in-memory text per record.
   const persistTableFilters = reactSettings.persist_table_filters !== false;
 
-  const isRecordScopeActive =
-    !recordScopeId || scopeId === recordScopeId;
+  const isRecordScopeActive = !recordScopeId || scopeId === recordScopeId;
 
   const handleUpdateTableFilters = (
     filter: string,
@@ -168,7 +167,7 @@ export function useDataTablePreferences(params: Params) {
         });
 
         delete tableFilters[tableKey];
-        saveSettings('table_filters', tableFilters);
+        return saveSettings('table_filters', tableFilters);
       }
 
       return;
@@ -188,7 +187,7 @@ export function useDataTablePreferences(params: Params) {
       }
     });
     updateSettings('table_filters', tableFilters);
-    saveSettings(`table_filters.${tableKey}`, cleanedUpFilters);
+    return saveSettings(`table_filters.${tableKey}`, cleanedUpFilters);
   };
 
   // Apply saved table preferences once per table key.

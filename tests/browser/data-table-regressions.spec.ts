@@ -160,7 +160,7 @@ test('live resize is scoped to its table and committed widths synchronize other 
   const saved = await page.evaluate(
     () =>
       JSON.parse(localStorage.getItem('columnWidths')!)[
-        '/api/v1/table-fixture.field0'
+        'v2:["/api/v1/table-fixture","field0"]'
       ]
   );
   await expect
@@ -392,7 +392,7 @@ test('resize persists once, restores after reload, and resets on double click', 
   const saved = await page.evaluate(
     () =>
       JSON.parse(localStorage.getItem('columnWidths')!)[
-        '/api/v1/table-fixture.field0'
+        'v2:["/api/v1/table-fixture","field0"]'
       ]
   );
   expect(saved).toBeCloseTo(before.width + 92, 0);
@@ -419,7 +419,7 @@ test('resize persists once, restores after reload, and resets on double click', 
       page.evaluate(
         () =>
           JSON.parse(localStorage.getItem('columnWidths')!)[
-            '/api/v1/table-fixture.field0'
+            'v2:["/api/v1/table-fixture","field0"]'
           ]
       )
     )

@@ -26,6 +26,7 @@ export function Actions(props: {
   filter: string;
   onFilterChange: (value: string) => void;
   onStatusChange: (value: string[]) => void;
+  onCustomFilterChange?: (value: string[]) => void;
   children?: ReactNode;
 }) {
   return (
@@ -37,6 +38,9 @@ export function Actions(props: {
       />
       <button onClick={() => props.onStatusChange(['archived'])}>
         Archived
+      </button>
+      <button onClick={() => props.onCustomFilterChange?.(['paid'])}>
+        Paid
       </button>
       {props.children}
     </div>

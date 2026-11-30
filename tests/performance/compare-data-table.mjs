@@ -35,7 +35,7 @@ const report = {
   },
   method: {
     build:
-      'Production build with React profiling enabled, real shared table/query/resize components, synthetic HTTP data and account services.',
+      'Production build with React profiling enabled, real shared table/query/resize components and table preference/filter hooks, synthetic HTTP data and account services.',
     workload:
       '10 columns; startup at 10, 50, and 100 rows; additional startup at 100 rows with 12 custom actions per row; unchanged refresh and selection at 100 rows; one column drag with 30 moves, one per animation frame.',
     samples:

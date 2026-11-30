@@ -178,6 +178,7 @@ export default function Apply() {
             <InputLabel>{t('invoices')}</InputLabel>
 
             <DataTable<Invoice>
+              recordScopeId={JSON.stringify([payment.id, payment.client_id])}
               resource="invoice"
               endpoint={`/api/v1/invoices?include=client&payable=${payment?.client_id}&per_page=100&sort=date|desc&per_page=1000`}
               columns={columns}

@@ -67,7 +67,7 @@ export function useScopedTableFilters(params: Params) {
       }
 
       setScopedFilters((current) =>
-        current
+        current && current.scopeId === scopeId
           ? {
               ...current,
               tables: { ...current.tables, [tableKey]: filters },
@@ -75,7 +75,7 @@ export function useScopedTableFilters(params: Params) {
           : current
       );
     },
-    [tableKey]
+    [tableKey, scopeId]
   );
 
   return { scopeId, storedFilters, storeFilters };

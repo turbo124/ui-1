@@ -34,6 +34,7 @@ import {
 } from '../constants/keyboard-shortcuts';
 import { endpoint } from '../helpers';
 import { request } from '../helpers/request';
+import { currentToken } from '../helpers/company-session';
 import type { User } from '../interfaces/user';
 import { useCurrentUser } from './useCurrentUser';
 
@@ -411,11 +412,15 @@ function resetInflight() {
 
 function flushAtom(userId: string): Promise<unknown> {
   const capturedEpoch = identityEpoch;
+  const capturedToken = currentToken();
 
   const next = inflight
     .catch(() => undefined)
     .then(() => {
-      if (identityEpoch !== capturedEpoch) {
+      // A logout/company switch can replace credentials before the React
+      // hydration effect advances the identity epoch. Never send a queued
+      // preference snapshot using credentials from a different session.
+      if (identityEpoch !== capturedEpoch || currentToken() !== capturedToken) {
         throw new ReactSettingsIdentityChangedError();
       }
 

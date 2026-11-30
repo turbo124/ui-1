@@ -25,6 +25,7 @@ export function Clients() {
   return (
     <div className="px-4 sm:px-6 pt-3">
       <DataTable
+        recordScopeId={id}
         resource="client"
         endpoint={route(
           '/api/v1/clients?include=group_settings&group=:groupId&sort=id|desc',

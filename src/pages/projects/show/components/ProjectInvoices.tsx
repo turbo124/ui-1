@@ -69,6 +69,7 @@ export function ProjectInvoices({ project }: Props) {
   return (
     <>
       <DataTable
+        recordScopeId={project.id}
         resource="invoice"
         columns={columns}
         footerColumns={footerColumns}

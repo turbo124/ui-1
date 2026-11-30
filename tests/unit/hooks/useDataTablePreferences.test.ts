@@ -100,7 +100,7 @@ test.each([
   ['page size', undefined, 'id|asc', ['active'], '50'],
 ] as const)('saves %s without a custom filter', (_name, sortedBy, sort, status, perPage) => {
   const { save } = mount();
-  act(() => save('', sortedBy, sort, 1, [...status], perPage));
+  act(() => void save('', sortedBy, sort, 1, [...status], perPage));
   expect(mocks.save).toHaveBeenCalledExactlyOnceWith('table_filters.invoices', {
     ...(sortedBy && { sortedBy }),
     sort,
@@ -127,7 +127,7 @@ test.each([
     })),
     defaultCustomFilterValues: ['unpaid'],
   });
-  act(() => save('', 'due_date', 'due_date|desc', 1, ['active'], '10'));
+  act(() => void save('', 'due_date', 'due_date|desc', 1, ['active'], '10'));
   expect(mocks.save).toHaveBeenCalledExactlyOnceWith('table_filters.invoices', {
     sortedBy: 'due_date',
     sort: 'due_date|desc',
@@ -151,7 +151,7 @@ test('restores existing preferences and skips an unchanged save', () => {
   expect(params.setSortedBy).toHaveBeenCalledWith('due_date');
   expect(params.setStatus).toHaveBeenCalledWith(['archived']);
   expect(params.setPerPage).toHaveBeenCalledWith('50');
-  act(() => save('', 'due_date', 'due_date|desc', 1, ['archived'], '50'));
+  act(() => void save('', 'due_date', 'due_date|desc', 1, ['archived'], '50'));
   expect(mocks.save).not.toHaveBeenCalled();
 });
 
@@ -161,14 +161,16 @@ test.each([
   { tableKey: undefined },
 ])('respects existing save gates: %j', (overrides) => {
   const { save } = mount(overrides);
-  act(() => save('', 'due_date', 'due_date|desc', 1, ['active'], '10'));
+  act(() => void save('', 'due_date', 'due_date|desc', 1, ['active'], '10'));
   expect(mocks.save).not.toHaveBeenCalled();
 });
 
 test('retains session storage when server persistence is disabled', () => {
   mocks.settings.persist_table_filters = false;
   const { save } = mount();
-  act(() => save('search', 'due_date', 'due_date|desc', 2, ['active'], '10'));
+  act(
+    () => void save('search', 'due_date', 'due_date|desc', 2, ['active'], '10')
+  );
   expect(mocks.storeSession).toHaveBeenCalledWith('search', 2, undefined);
   expect(mocks.save).not.toHaveBeenCalled();
 });
@@ -200,7 +202,9 @@ test('stores record-scoped state without saving server preferences', () => {
     withRecordScopedFilters: true,
     recordScopeId: 'record-1',
   });
-  act(() => save('search', 'due_date', 'due_date|desc', 2, ['active'], '10'));
+  act(
+    () => void save('search', 'due_date', 'due_date|desc', 2, ['active'], '10')
+  );
   expect(mocks.storeScoped).toHaveBeenCalledExactlyOnceWith({
     filter: 'search',
     customFilter: undefined,

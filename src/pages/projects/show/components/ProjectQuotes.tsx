@@ -57,6 +57,7 @@ export function ProjectQuotes({ project }: Props) {
 
   return (
     <DataTable
+      recordScopeId={project.id}
       resource="quote"
       columns={columns}
       footerColumns={footerColumns}

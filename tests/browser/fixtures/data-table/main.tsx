@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createInstance } from 'i18next';
-import { createStore, Provider } from 'jotai';
+import { Provider } from 'jotai';
 import { Profiler, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
@@ -8,19 +8,34 @@ import { MemoryRouter } from 'react-router-dom';
 import { DataTable, type DataTableColumns } from '$app/components/DataTable';
 import { DropdownElement } from '$app/components/dropdown/DropdownElement';
 import { Table, Tbody, Td, Th, Thead, Tr } from '$app/components/tables';
-import { requestTimings, sessionAtom } from './services';
+import {
+  fixtureStore,
+  preferenceSaves,
+  reactSettingsAtom,
+  requestTimings,
+  sessionAtom,
+} from './services';
+import { useRecordFiltersScope } from '$app/common/hooks/useScopedTableFilters';
+import { getDataTableColumnWidthKey } from '$app/common/helpers/data-table';
 import '../../../../src/resources/css/app.css';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, gcTime: Infinity } },
 });
-const store = createStore();
+const store = fixtureStore;
 const i18n = createInstance();
 const rowCount = Number(
   new URLSearchParams(window.location.search).get('rows') || 100
 );
 const filterTests = new URLSearchParams(window.location.search).has('filters');
 const actionTests = new URLSearchParams(window.location.search).has('actions');
+const duplicateTests = new URLSearchParams(window.location.search).has(
+  'duplicates'
+);
+const preferenceTests = new URLSearchParams(window.location.search).has(
+  'preferences'
+);
+const scopedTests = new URLSearchParams(window.location.search).has('scoped');
 const dateColumns = [
   {
     column: 'field1',
@@ -81,6 +96,65 @@ function Fixture() {
   const [permissions, setPermissions] = useState(true);
   const [scope, setScope] = useState('one');
   const [mirror, setMirror] = useState(false);
+  const [included, setIncluded] = useState(false);
+  const [mounted, setMounted] = useState(true);
+  const [columnMode, setColumnMode] = useState('all');
+  const [authorization, setAuthorization] = useState<string>();
+  const [method, setMethod] = useState<'GET' | 'POST'>('GET');
+  useRecordFiltersScope(scopedTests ? scope : undefined);
+  useEffect(() => {
+    const back = () => setMounted(true);
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
+  }, []);
+  const duplicateColumns = useMemo<DataTableColumns>(() => {
+    // Production invoice identities: different displays intentionally read the
+    // same field. Keep their values visibly different to detect stale cells.
+    const all: DataTableColumns = [
+      {
+        column: 'amount',
+        id: 'amount',
+        label: 'Amount',
+        format: (_v, row) => <span>{row.amount}</span>,
+      },
+      {
+        column: 'net_amount',
+        id: 'amount',
+        label: 'Net Amount',
+        format: (_v, row) => <span>{row.amount - row.total_taxes}</span>,
+      },
+      { column: 'balance', id: 'balance', label: 'Balance' },
+      {
+        column: 'client',
+        id: 'client_id',
+        label: 'Client',
+        format: (_v, row) => row.client.name,
+      },
+      {
+        column: 'client_city',
+        id: 'client_id',
+        label: 'City',
+        format: (_v, row) => row.client.city,
+      },
+    ];
+    return columnMode === 'reordered'
+      ? [all[2], all[1], all[0], all[4], all[3]]
+      : columnMode === 'removed'
+        ? [all[2], all[0], all[4]]
+        : all;
+  }, [columnMode]);
+  const footerColumns = useMemo(
+    () =>
+      ['amount', 'net_amount', 'balance', 'client', 'client_city'].map(
+        (column) => ({
+          column,
+          id: column === 'net_amount' ? 'amount' : column,
+          label: column,
+          format: () => `Total ${column}`,
+        })
+      ),
+    []
+  );
   const columns = useMemo<DataTableColumns>(
     () =>
       Array.from({ length: 10 }, (_, column) => ({
@@ -102,6 +176,77 @@ function Fixture() {
   return (
     <>
       <button onClick={() => queryClient.invalidateQueries()}>Refresh</button>
+      <button onClick={() => setIncluded((value) => !value)}>
+        Toggle included columns
+      </button>
+      <button
+        onClick={() => {
+          sessionStorage.setItem('fixtureCurrentToken', 'new-api-token');
+          setMounted(false);
+        }}
+      >
+        Change API token and leave
+      </button>
+      <button onClick={() => setAuthorization('Bearer renewed')}>
+        Change authorization
+      </button>
+      <button
+        onClick={() => setMethod((value) => (value === 'GET' ? 'POST' : 'GET'))}
+      >
+        Change method
+      </button>
+      <button
+        onClick={() =>
+          store.set(sessionAtom, (current) => ({
+            ...current,
+            user: { ...current.user, id: 'user-b' },
+          }))
+        }
+      >
+        Change user
+      </button>
+      <button
+        onClick={() =>
+          store.set(sessionAtom, (current) => ({ ...current, permissions: '' }))
+        }
+      >
+        Revoke permissions
+      </button>
+      <button
+        onClick={() => {
+          store.set(sessionAtom, {
+            company: { id: '' },
+            user: { id: '', permissions: '' },
+            permissions: '',
+          });
+          store.set(reactSettingsAtom, null);
+          setMounted(false);
+        }}
+      >
+        Logout
+      </button>
+      <button onClick={() => setColumnMode('reordered')}>
+        Reorder duplicate columns
+      </button>
+      <button onClick={() => setColumnMode('removed')}>
+        Remove duplicate columns
+      </button>
+      <button onClick={() => setColumnMode('all')}>
+        Show all duplicate columns
+      </button>
+      <button
+        onClick={() => {
+          history.pushState(
+            {},
+            '',
+            `${location.pathname}${location.search}&detail=1`
+          );
+          setMounted(false);
+        }}
+      >
+        Open result
+      </button>
+      <button onClick={() => setMounted(true)}>Return to table</button>
       <button onClick={() => setVersion((value) => value + 1)}>
         Change columns
       </button>
@@ -143,32 +288,70 @@ function Fixture() {
           metrics.renderMs += duration;
         }}
       >
-        <DataTable
-          resource="invoice"
-          endpoint={`/api/v1/table-fixture?scope=${scope}&per_page=${rowCount}`}
-          columns={columns}
-          withoutStoringPreferences
-          withResourcefulActions
-          linkToEdit="/invoices/:id/edit"
-          showEdit={() => permissions}
-          showArchive={() => false}
-          showDelete={() => false}
-          showRestore={() => false}
-          dateRangeColumns={filterTests ? dateColumns : undefined}
-          filterColumns={filterTests ? columnFilters : undefined}
-          customActions={actionTests ? customActions : undefined}
-        />
+        {mounted && (
+          <DataTable
+            resource="invoice"
+            endpoint={`/api/v1/table-fixture?scope=${scope}&per_page=${rowCount}${included ? '&include=tags' : ''}`}
+            recordScopeId={scope}
+            columns={duplicateTests ? duplicateColumns : columns}
+            footerColumns={duplicateTests ? footerColumns : undefined}
+            withoutStoringPreferences={!preferenceTests}
+            withoutPerPageAsPreference={!preferenceTests}
+            enableSavingFilterPreference={preferenceTests}
+            withRecordScopedFilters={scopedTests}
+            endpointHeaders={
+              authorization ? { Authorization: authorization } : undefined
+            }
+            methodType={method}
+            customFilters={
+              preferenceTests
+                ? [
+                    {
+                      value: 'paid',
+                      label: 'Paid',
+                      queryKey: 'client_status',
+                      color: '',
+                      backgroundColor: '',
+                    },
+                  ]
+                : undefined
+            }
+            withResourcefulActions
+            linkToEdit="/invoices/:id/edit"
+            showEdit={() => permissions}
+            showArchive={() => false}
+            showDelete={() => false}
+            showRestore={() => false}
+            dateRangeColumns={filterTests ? dateColumns : undefined}
+            filterColumns={filterTests ? columnFilters : undefined}
+            customActions={actionTests ? customActions : undefined}
+          />
+        )}
       </Profiler>
       {mirror && (
         <section data-testid="mirror">
           <Table resizable="mirror">
             <Thead>
-              <Th resizable="/api/v1/table-fixture.field0">Mirror column</Th>
+              <Th
+                resizable={getDataTableColumnWidthKey(
+                  '/api/v1/table-fixture',
+                  'field0'
+                )}
+              >
+                Mirror column
+              </Th>
               <Th>Other</Th>
             </Thead>
             <Tbody>
               <Tr>
-                <Td resizable="/api/v1/table-fixture.field0">Mirror value</Td>
+                <Td
+                  resizable={getDataTableColumnWidthKey(
+                    '/api/v1/table-fixture',
+                    'field0'
+                  )}
+                >
+                  Mirror value
+                </Td>
                 <Td>Other</Td>
               </Tr>
             </Tbody>
@@ -184,6 +367,7 @@ declare global {
       metrics: typeof metrics;
       reset: () => void;
       refresh: () => Promise<void>;
+      preferenceSaves: typeof preferenceSaves;
       ready: Promise<{
         responseToInteractiveMs: number;
         navigationToInteractiveMs: number;
@@ -196,6 +380,7 @@ declare global {
 }
 window.tableFixture = {
   metrics,
+  preferenceSaves,
   reset: () =>
     Object.keys(metrics).forEach((key) => {
       metrics[key as keyof typeof metrics] = 0;

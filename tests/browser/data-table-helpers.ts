@@ -7,6 +7,11 @@ export function tableResponse(count = 100, prefix = 'row', offset = 0) {
       id: `${prefix}-${index + offset}`,
       field1: `${prefix} ${index + offset} column 1`,
       archived_at: 0,
+      amount: 120,
+      total_taxes: 20,
+      balance: 60,
+      client_id: 'client-a',
+      client: { name: 'Example client', city: 'Sydney' },
       ...Object.fromEntries(
         Array.from({ length: 10 }, (_, column) => [
           `field${column}`,

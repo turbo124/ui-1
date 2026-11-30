@@ -111,6 +111,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test --workers=1",
     "test:tables": "playwright test --config playwright.table-performance.config.ts",
+    "test:e2e:tables": "playwright test --config playwright.table-e2e.config.ts",
     "test:e2e:parallel": "node scripts/playwright-spec-orchestrator.mjs",
     "test:e2e:isolated": "node scripts/playwright-spec-orchestrator.mjs",
     "prepare": "husky install",

@@ -11,6 +11,7 @@ const serviceModules = new Set([
   'src/common/colors',
   'src/common/helpers',
   'src/common/helpers/request',
+  'src/common/helpers/company-session',
   'src/common/helpers/toast/toast',
   'src/common/hooks/useReactSettings',
   'src/common/hooks/useCurrentCompany',
@@ -18,8 +19,6 @@ const serviceModules = new Set([
   'src/common/hooks/useCurrentUser',
   'src/common/hooks/useAccentColor',
   'src/common/hooks/useAdjustColorDarkness',
-  'src/common/hooks/useDataTablePreferences',
-  'src/common/hooks/useDataTableUtilities',
   'src/common/hooks/useRefetch',
   'src/common/hooks/usePreventNavigation',
   'src/common/hooks/useAddPreventNavigationEvents',
@@ -84,7 +83,9 @@ export default defineConfig({
     alias: { 'react-dom/client': 'react-dom/profiling' },
   },
   build: {
-    outDir: 'dist-table-performance',
+    // Baseline and optimized runs can use different ports. Keep their builds
+    // separate too, so one preview server never serves another run's code.
+    outDir: `dist-table-performance/${process.env.TABLE_PERFORMANCE_PORT || 4176}`,
     rolldownOptions: { input: `${fixture}/index.html` },
   },
 });

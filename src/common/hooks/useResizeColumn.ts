@@ -14,6 +14,46 @@ export const currentWidthAtom = atomWithStorage<Record<string, number>>(
   {}
 );
 
+interface WidthMigration {
+  key: string;
+  legacyKey: string;
+}
+
+export function migrateColumnWidths(
+  widths: Record<string, number>,
+  migrations: readonly WidthMigration[]
+) {
+  let next = widths;
+  for (const { key, legacyKey } of migrations) {
+    if (next[key] === undefined && widths[legacyKey] !== undefined) {
+      if (next === widths) next = { ...widths };
+      next[key] = widths[legacyKey];
+    }
+  }
+  return next;
+}
+
+export function useMigrateColumnWidths(migrations: readonly WidthMigration[]) {
+  const needsMigrationAtom = useMemo(
+    () =>
+      atom((get) => {
+        const widths = get(currentWidthAtom);
+        return migrations.some(
+          ({ key, legacyKey }) =>
+            widths[key] === undefined && widths[legacyKey] !== undefined
+        );
+      }),
+    [migrations]
+  );
+  const needsMigration = useAtomValue(needsMigrationAtom);
+  const setWidths = useSetAtom(currentWidthAtom);
+  useLayoutEffect(() => {
+    if (needsMigration) {
+      setWidths((widths) => migrateColumnWidths(widths, migrations));
+    }
+  }, [needsMigration, migrations, setWidths]);
+}
+
 // Encode the entire key to avoid collisions between columns and API paths.
 export function columnWidthVariable(key: string) {
   return `--column-width-${Array.from(key, (character) => character.codePointAt(0)!.toString(16)).join('-')}`;

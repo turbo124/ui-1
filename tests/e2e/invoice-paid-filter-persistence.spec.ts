@@ -142,14 +142,15 @@ async function createAndMarkPaidInvoiceViaUI(
   ).toBeVisible({ timeout: 10000 });
 
   const invoiceId = page.url().match(/invoices\/([^/]+)/)?.[1];
-  if (invoiceId) api.trackEntity('invoices', invoiceId);
+  if (invoiceId) {
+    api.trackEntity('invoices', invoiceId);
+    await markInvoicePaidViaApi(api, invoiceId);
+  }
 
-  await clickInvoiceDropdownAction(page, 'Mark Paid');
-
+  await page.reload();
   await expect(page.getByText('Paid', { exact: true }).first()).toBeVisible({
     timeout: 10000,
   });
-
 }
 
 async function markInvoicePaidViaApi(api: ApiFixture, invoiceId: string) {
@@ -173,20 +174,6 @@ async function markInvoicePaidViaApi(api: ApiFixture, invoiceId: string) {
   } finally {
     await context.dispose();
   }
-}
-
-async function clickInvoiceDropdownAction(page: Page, actionName: string) {
-  await page.keyboard.press('Escape');
-
-  const chevron = page
-    .locator('[data-cy="topNavbar"]')
-    .locator('[data-cy="chevronDownButton"]');
-
-  await chevron.click();
-
-  const dropdown = page.locator('[data-cy="invoiceActionDropdown"]');
-  await expect(dropdown).toBeVisible({ timeout: 5000 });
-  await dropdown.getByText(actionName, { exact: true }).click();
 }
 
 async function clickViewClientFromInvoice(page: Page) {

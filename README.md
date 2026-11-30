@@ -33,6 +33,7 @@ Set `VITE_API_URL` in `.env` to your Invoice Ninja backend (for example `http://
 | `npm run test:watch` | Run unit tests in watch mode |
 | `npm run test:e2e` | Run Playwright end-to-end tests |
 | `npm run test:tables` | Run shared-table browser regressions and performance checks without an API account |
+| `npm run test:e2e:tables` | Run full-app datatable regressions against the seeded test API in Chromium and Firefox |
 | `npm run lint` | Lint with Biome |
 | `npm run format` | Format with Biome |
 | `npm run check` | Lint and format, applying safe fixes |

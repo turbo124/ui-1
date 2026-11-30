@@ -424,6 +424,7 @@ export default function Create() {
           {payment?.client_id && initialEndpoints.invoices && (
             <div className="block px-4 sm:px-6 mt-4">
               <DataTable<Invoice>
+                recordScopeId={JSON.stringify([payment.id, payment.client_id])}
                 resource="invoice"
                 queryIdentificator="/api/v1/invoices"
                 endpoint={initialEndpoints.invoices}
@@ -502,6 +503,7 @@ export default function Create() {
           {payment?.client_id && initialEndpoints.credits && (
             <div className="block px-4 sm:px-6 mt-4">
               <DataTable<Credit>
+                recordScopeId={JSON.stringify([payment.id, payment.client_id])}
                 resource="credit"
                 queryIdentificator="/api/v1/credits"
                 endpoint={initialEndpoints.credits}

@@ -56,6 +56,7 @@ export function ProjectTasks({ project }: Props) {
 
   return (
     <DataTable
+      recordScopeId={project.id}
       resource="task"
       columns={columns}
       customActions={actions}
