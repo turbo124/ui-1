@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { useColorScheme } from '$app/common/colors';
 import { Invoice } from '$app/common/interfaces/invoice';
 import { InvoiceItem } from '$app/common/interfaces/invoice-item';
+import { QuoteProposal } from '$app/common/interfaces/quote-proposal';
 import { PurchaseOrder } from '$app/common/interfaces/purchase-order';
 import { RecurringInvoice } from '$app/common/interfaces/recurring-invoice';
 import { Checkbox } from '$app/components/forms';
@@ -51,6 +52,7 @@ interface Props {
   onCreateItemClick: () => unknown;
   shouldCreateInitialLineItem?: boolean;
   withOptionalLines?: boolean;
+  proposal?: QuoteProposal | null;
 }
 
 export function ProductsTable(props: Props) {
@@ -199,6 +201,32 @@ export function ProductsTable(props: Props) {
                                 />
                               </div>
                             )}
+                          {length - 1 === columnIndex && props.proposal && (
+                            <p className="text-xs mt-2 text-right">
+                              {props.proposal.groups
+                                .flatMap((group) =>
+                                  group.options
+                                    .filter((option) =>
+                                      option.item_ids.includes(
+                                        lineItem.quote_item_id || ''
+                                      )
+                                    )
+                                    .map(
+                                      (option) =>
+                                        `${group.title}: ${option.title}`
+                                    )
+                                )
+                                .join(', ') ||
+                                (lineItem.is_optional
+                                  ? t('proposal_optional_additions', {
+                                      defaultValue:
+                                        'Independent optional addition',
+                                    })
+                                  : t('proposal_always_included', {
+                                      defaultValue: 'Always included',
+                                    }))}
+                            </p>
+                          )}
                         </Td>
                       ))}
                     </Tr>

@@ -25,6 +25,7 @@ import { invoiceRoutes } from '$app/pages/invoices/routes';
 import { paymentRoutes } from '$app/pages/payments/routes';
 import { productRoutes } from '$app/pages/products/routes';
 import { projectRoutes } from '$app/pages/projects/routes';
+import { proposalRoutes } from '$app/pages/proposals/routes';
 import { purchaseOrderRoutes } from '$app/pages/purchase-orders/routes';
 import { quoteRoutes } from '$app/pages/quotes/routes';
 import { recurringExpenseRoutes } from '$app/pages/recurring-expenses/routes';
@@ -69,6 +70,7 @@ export const routes = (
       {recurringInvoiceRoutes}
       {paymentRoutes}
       {quoteRoutes}
+      {proposalRoutes}
       {creditRoutes}
       {projectRoutes}
       {taskRoutes}

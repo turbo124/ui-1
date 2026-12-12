@@ -109,6 +109,8 @@ import { useApprove } from './hooks/useApprove';
 import { useBulkAction } from './hooks/useBulkAction';
 import { useMarkSent } from './hooks/useMarkSent';
 import { useColorScheme } from '$app/common/colors';
+import { cloneDeep } from 'lodash';
+import { reconcileProposal, withProposalItemIds } from './proposal';
 
 export type ChangeHandler = <T extends keyof Quote>(
   property: T,
@@ -127,7 +129,15 @@ export function useQuoteUtilities(props: QuoteUtilitiesProps) {
   const [, setInvoiceSum] = useAtom(invoiceSumAtom);
 
   const handleChange: ChangeHandler = (property, value) => {
-    setQuote((current) => current && { ...current, [property]: value });
+    setQuote((current) => {
+      if (!current) return current;
+      const next = { ...current, [property]: value };
+      if (property === 'line_items' && next.proposal) {
+        next.line_items = withProposalItemIds(next.line_items);
+        next.proposal = reconcileProposal(next.proposal, next.line_items);
+      }
+      return next;
+    });
   };
 
   const handleInvitationChange = (id: string, checked: boolean) => {
@@ -197,9 +207,14 @@ export function useQuoteUtilities(props: QuoteUtilitiesProps) {
   const handleLineItemChange = (index: number, lineItem: InvoiceItem) => {
     const lineItems = quote?.line_items || [];
 
-    lineItems[index] = lineItem;
+    lineItems[index] = {
+      ...lineItem,
+      ...(quote?.proposal
+        ? { quote_item_id: lineItems[index].quote_item_id }
+        : {}),
+    };
 
-    setQuote((current) => current && { ...current, line_items: lineItems });
+    handleChange('line_items', lineItems);
   };
 
   const handleLineItemPropertyChange = (
@@ -217,20 +232,14 @@ export function useQuoteUtilities(props: QuoteUtilitiesProps) {
     // @ts-ignore
     lineItems[index][key] = value;
 
-    setQuote((current) => current && { ...current, line_items: lineItems });
+    handleChange('line_items', lineItems);
   };
 
   const handleCreateLineItem = (typeId: InvoiceItemType) => {
-    setQuote(
-      (current) =>
-        current && {
-          ...current,
-          line_items: [
-            ...current.line_items,
-            { ...blankLineItem(), type_id: typeId, quantity: 1 },
-          ],
-        }
-    );
+    handleChange('line_items', [
+      ...(quote?.line_items || []),
+      { ...blankLineItem(), type_id: typeId, quantity: 1 },
+    ]);
   };
 
   const handleDeleteLineItem = (index: number) => {
@@ -238,7 +247,7 @@ export function useQuoteUtilities(props: QuoteUtilitiesProps) {
 
     lineItems.splice(index, 1);
 
-    setQuote((quote) => quote && { ...quote, line_items: lineItems });
+    handleChange('line_items', lineItems);
   };
 
   const calculateInvoiceSum = (quote: Quote) => {
@@ -249,9 +258,19 @@ export function useQuoteUtilities(props: QuoteUtilitiesProps) {
     if (currency && quote) {
       const eInvoiceType = company?.settings.e_invoice_type;
 
-      const invoiceSum = quote.uses_inclusive_taxes
-        ? new InvoiceSumInclusive(quote, currency, eInvoiceType).build()
-        : new InvoiceSum(quote, currency, eInvoiceType).build();
+      // A configured offer contains mutually exclusive alternatives. Its editing
+      // total represents required scope; customer previews resolve choices on the server.
+      const scope = quote.proposal
+        ? {
+            ...cloneDeep(quote),
+            line_items: cloneDeep(
+              quote.line_items.filter((item) => !item.is_optional)
+            ),
+          }
+        : quote;
+      const invoiceSum = scope.uses_inclusive_taxes
+        ? new InvoiceSumInclusive(scope, currency, eInvoiceType).build()
+        : new InvoiceSum(scope, currency, eInvoiceType).build();
 
       setInvoiceSum(invoiceSum);
     }
@@ -295,8 +314,8 @@ export function useCreate(props: CreateProps) {
 
   const setIsDeleteActionTriggered = useSetAtom(isDeleteActionTriggeredAtom);
 
-  return async (quote: Quote) => {
-    if (isFormBusy) {
+  return async (quote: Quote | undefined) => {
+    if (!quote?.client_id || isFormBusy) {
       return;
     }
 

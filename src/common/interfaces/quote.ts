@@ -16,6 +16,7 @@ import { Payment } from './payment';
 import { Invitation } from './purchase-order';
 import { ScheduleItem } from './schedule';
 import { Tag } from './tag';
+import { QuoteProposal } from './quote-proposal';
 
 export interface Quote {
   id: string;
@@ -92,4 +93,10 @@ export interface Quote {
   tags?: Tag[];
   quote_tag_ids?: string[];
   sync?: Sync;
+  proposal?: QuoteProposal | null;
+  proposal_offer?: {
+    line_items: InvoiceItem[];
+    partial: number;
+    selected_options: number[];
+  } | null;
 }

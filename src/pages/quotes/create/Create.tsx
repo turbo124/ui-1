@@ -67,6 +67,10 @@ export default function Create() {
       href: '/quotes/create',
     },
     {
+      name: t('proposal', { defaultValue: 'Proposal' }),
+      href: '/quotes/create/proposal',
+    },
+    {
       name: t('documents'),
       href: '/quotes/create/documents',
     },
@@ -253,8 +257,8 @@ export default function Create() {
     <Default
       title={documentTitle}
       breadcrumbs={pages}
-      onSaveClick={() => save(quote!)}
-      disableSaveButton={quote?.client_id.length === 0 || isFormBusy}
+      onSaveClick={() => quote && save(quote)}
+      disableSaveButton={!quote?.client_id || isFormBusy}
     >
       {!isLoading ? (
         <div className="space-y-4">

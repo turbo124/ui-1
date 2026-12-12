@@ -21,6 +21,7 @@ const Quotes = lazy(() => import('$app/pages/quotes/index/Quotes'));
 const Import = lazy(() => import('$app/pages/quotes/import/Import'));
 const Quote = lazy(() => import('$app/pages/quotes/Quote'));
 const Edit = lazy(() => import('$app/pages/quotes/edit/Edit'));
+const Proposal = lazy(() => import('$app/pages/quotes/proposal/Proposal'));
 const Create = lazy(() => import('$app/pages/quotes/create/Create'));
 const CreatePage = lazy(
   () => import('$app/pages/quotes/create/components/CreatePage')
@@ -89,6 +90,7 @@ export const quoteRoutes = (
       }
     >
       <Route path="edit" element={<Edit />} />
+      <Route path="proposal" element={<Proposal />} />
       <Route path="documents" element={<Documents />} />
       <Route path="settings" element={<Settings />} />
       <Route path="activity" element={<Activities />} />
@@ -106,6 +108,7 @@ export const quoteRoutes = (
       }
     >
       <Route path="" element={<CreatePage />} />
+      <Route path="proposal" element={<Proposal />} />
       <Route path="documents" element={<Documents />} />
       <Route path="settings" element={<Settings />} />
     </Route>

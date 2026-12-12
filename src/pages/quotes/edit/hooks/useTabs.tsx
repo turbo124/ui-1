@@ -41,6 +41,11 @@ export function useTabs(params: Params) {
       href: route('/quotes/:id/edit', { id }),
     },
     {
+      name: t('proposal', { defaultValue: 'Proposal' }),
+      href: route('/quotes/:id/proposal', { id }),
+      enabled: canEditAndView,
+    },
+    {
       name: t('documents'),
       href: route('/quotes/:id/documents', { id }),
       enabled: canEditAndView,

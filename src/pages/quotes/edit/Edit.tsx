@@ -178,6 +178,7 @@ export default function Edit() {
                 <ProductsTable
                   type="product"
                   withOptionalLines
+                  proposal={quote.proposal}
                   resource={quote}
                   items={quote.line_items.filter(
                     (item) => item.type_id === InvoiceItemType.Product
@@ -205,6 +206,8 @@ export default function Edit() {
               {quote && client ? (
                 <ProductsTable
                   type="task"
+                  withOptionalLines
+                  proposal={quote.proposal}
                   resource={quote}
                   items={quote.line_items.filter(
                     (item) => item.type_id === InvoiceItemType.Task

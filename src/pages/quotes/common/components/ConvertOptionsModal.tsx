@@ -41,6 +41,8 @@ export function ConvertOptionsModal({ quote, dropdown }: Props) {
   const colors = useColorScheme();
 
   const [isModalVisible, setIsModalVisible] = useState<boolean>(false);
+  const financialScopeReady =
+    !quote.proposal || ['3', '4'].includes(quote.status_id);
   const [isProjectModalVisible, setIsProjectModalVisible] =
     useState<boolean>(false);
 
@@ -68,9 +70,18 @@ export function ConvertOptionsModal({ quote, dropdown }: Props) {
         visible={isModalVisible}
         onClose={() => setIsModalVisible(false)}
       >
+        {!financialScopeReady && (
+          <p className="mb-4 text-sm">
+            {t('proposal_approve_before_conversion', {
+              defaultValue:
+                'Approve the selected proposal scope before creating another financial document.',
+            })}
+          </p>
+        )}
         <div className="flex justify-center">
           <div className="flex flex-1 flex-col items-center space-y-3">
-            {hasPermission('create_invoice') &&
+            {financialScopeReady &&
+            hasPermission('create_invoice') &&
             quote.status_id !== QuoteStatus.Converted ? (
               <CloneOption
                 label={t('invoice')}
@@ -83,7 +94,7 @@ export function ConvertOptionsModal({ quote, dropdown }: Props) {
               />
             ) : null}
 
-            {hasPermission('create_purchase_order') ? (
+            {financialScopeReady && hasPermission('create_purchase_order') ? (
               <CloneOption
                 label={t('purchase_order')}
                 iconElement={<FileClock size="1.1rem" color={colors.$3} />}
@@ -95,7 +106,9 @@ export function ConvertOptionsModal({ quote, dropdown }: Props) {
               />
             ) : null}
 
-            {hasPermission('create_project') && !quote.project_id ? (
+            {financialScopeReady &&
+            hasPermission('create_project') &&
+            !quote.project_id ? (
               <CloneOption
                 label={t('project')}
                 iconElement={<SuitCase size="1.1rem" color={colors.$3} />}

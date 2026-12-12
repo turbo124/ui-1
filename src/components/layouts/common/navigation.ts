@@ -4,7 +4,6 @@ import { useEffect } from 'react';
 import { File } from 'react-feather';
 import { useTranslation } from 'react-i18next';
 import { ShortcutId } from '$app/common/constants/keyboard-shortcuts';
-import { useInvoiceEditorPaths } from '$app/common/hooks/useInvoiceEditor';
 import { ModuleBitmask } from '$app/common/enums/module-bitmask';
 import { useEnabled } from '$app/common/guards/guards/enabled';
 import { isHosted } from '$app/common/helpers';
@@ -12,6 +11,7 @@ import { formatBinding } from '$app/common/helpers/keyboard-shortcuts';
 import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
 import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
 import { useCurrentCompanyUser } from '$app/common/hooks/useCurrentCompanyUser';
+import { useInvoiceEditorPaths } from '$app/common/hooks/useInvoiceEditor';
 import { useResolvedShortcuts } from '$app/common/hooks/useReactSettings';
 import { ArrowsTransaction } from '$app/components/icons/ArrowsTransaction';
 import { ChartLine } from '$app/components/icons/ChartLine';
@@ -142,6 +142,12 @@ export function useNavigation() {
         visible: hasPermission('create_payment'),
         tooltipLabel: tooltipFor('create_payment'),
       },
+    },
+    {
+      name: t('proposals', { defaultValue: 'Proposals' }),
+      href: '/proposals',
+      icon: File,
+      visible: enabled(ModuleBitmask.Quotes) && hasPermission('create_quote'),
     },
     {
       name: t('quotes'),

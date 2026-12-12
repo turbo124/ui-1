@@ -10,7 +10,7 @@
 
 import dayjs from 'dayjs';
 import { useSetAtom } from 'jotai';
-import { cloneDeep } from 'lodash';
+import { cloneDeep, omit } from 'lodash';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MdControlPointDuplicate } from 'react-icons/md';
@@ -39,6 +39,7 @@ import { invoiceAtom } from '$app/pages/invoices/common/atoms';
 import { purchaseOrderAtom } from '$app/pages/purchase-orders/common/atoms';
 import { recurringInvoiceAtom } from '$app/pages/recurring-invoices/common/atoms';
 import { quoteAtom } from '../atoms';
+import { cloneProposalQuote } from '../proposal';
 
 interface Props {
   quote: Quote;
@@ -62,10 +63,12 @@ export function CloneOptionsModal({ quote, dropdown }: Props) {
   const setPurchaseOrder = useSetAtom(purchaseOrderAtom);
 
   const [isModalVisible, setIsModalVisible] = useState<boolean>(false);
+  const financialScopeReady =
+    !quote.proposal || ['3', '4'].includes(quote.status_id);
 
   const cloneToQuote = () => {
     setQuote({
-      ...cloneDeep(quote),
+      ...(quote.proposal ? cloneProposalQuote(quote) : cloneDeep(quote)),
       id: '',
       number: '',
       documents: [],
@@ -93,7 +96,7 @@ export function CloneOptionsModal({ quote, dropdown }: Props) {
 
   const cloneToCredit = () => {
     setCredit({
-      ...cloneDeep(quote),
+      ...cloneDeep(omit(quote, ['proposal', 'proposal_offer'])),
       id: '',
       number: '',
       documents: [],
@@ -126,7 +129,9 @@ export function CloneOptionsModal({ quote, dropdown }: Props) {
 
   const cloneToRecurringInvoice = () => {
     setRecurringInvoice({
-      ...(cloneDeep(quote) as unknown as RecurringInvoice),
+      ...(cloneDeep(
+        omit(quote, ['proposal', 'proposal_offer'])
+      ) as unknown as RecurringInvoice),
       id: '',
       number: '',
       documents: [],
@@ -158,7 +163,9 @@ export function CloneOptionsModal({ quote, dropdown }: Props) {
 
   const cloneToPurchaseOrder = () => {
     setPurchaseOrder({
-      ...(cloneDeep(quote) as unknown as PurchaseOrder),
+      ...(cloneDeep(
+        omit(quote, ['proposal', 'proposal_offer'])
+      ) as unknown as PurchaseOrder),
       id: '',
       number: '',
       documents: [],
@@ -186,7 +193,7 @@ export function CloneOptionsModal({ quote, dropdown }: Props) {
 
   const cloneToInvoice = () => {
     setInvoice({
-      ...cloneDeep(quote),
+      ...cloneDeep(omit(quote, ['proposal', 'proposal_offer'])),
       id: '',
       number: '',
       documents: [],
@@ -237,6 +244,14 @@ export function CloneOptionsModal({ quote, dropdown }: Props) {
         onClose={() => setIsModalVisible(false)}
         closeButtonCypressRef="cloneOptionsModalXButton"
       >
+        {!financialScopeReady && (
+          <p className="mb-4 text-sm">
+            {t('proposal_approve_before_conversion', {
+              defaultValue:
+                'Approve the selected proposal scope before creating another financial document.',
+            })}
+          </p>
+        )}
         <div className="flex justify-center">
           <div className="flex flex-1 flex-col items-center space-y-3">
             {hasPermission('create_quote') && (
@@ -247,7 +262,7 @@ export function CloneOptionsModal({ quote, dropdown }: Props) {
               />
             )}
 
-            {hasPermission('create_invoice') && (
+            {financialScopeReady && hasPermission('create_invoice') && (
               <CloneOption
                 label={t('invoice')}
                 iconElement={<InvoiceIcon size="1.1rem" color={colors.$3} />}
@@ -255,7 +270,7 @@ export function CloneOptionsModal({ quote, dropdown }: Props) {
               />
             )}
 
-            {hasPermission('create_credit') && (
+            {financialScopeReady && hasPermission('create_credit') && (
               <CloneOption
                 label={t('credit')}
                 iconElement={<Wallet size="1.1rem" color={colors.$3} />}
@@ -263,15 +278,16 @@ export function CloneOptionsModal({ quote, dropdown }: Props) {
               />
             )}
 
-            {hasPermission('create_recurring_invoice') && (
-              <CloneOption
-                label={t('recurring_invoice')}
-                iconElement={<Refresh size="1.1rem" color={colors.$3} />}
-                onClick={cloneToRecurringInvoice}
-              />
-            )}
+            {financialScopeReady &&
+              hasPermission('create_recurring_invoice') && (
+                <CloneOption
+                  label={t('recurring_invoice')}
+                  iconElement={<Refresh size="1.1rem" color={colors.$3} />}
+                  onClick={cloneToRecurringInvoice}
+                />
+              )}
 
-            {hasPermission('create_purchase_order') && (
+            {financialScopeReady && hasPermission('create_purchase_order') && (
               <CloneOption
                 label={t('purchase_order')}
                 iconElement={<FileClock size="1.1rem" color={colors.$3} />}

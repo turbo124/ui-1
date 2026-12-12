@@ -19,6 +19,7 @@ export enum InvoiceItemType {
 
 export interface InvoiceItem {
   _id?: string;
+  quote_item_id?: string;
   quantity: number;
   cost: number;
   product_key: string;

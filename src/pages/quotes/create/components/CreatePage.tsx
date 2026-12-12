@@ -130,6 +130,7 @@ export default function CreatePage() {
                 <ProductsTable
                   type="product"
                   withOptionalLines
+                  proposal={quote.proposal}
                   resource={quote}
                   items={quote.line_items.filter(
                     (item) => item.type_id === InvoiceItemType.Product
@@ -157,6 +158,8 @@ export default function CreatePage() {
               {quote ? (
                 <ProductsTable
                   type="task"
+                  withOptionalLines
+                  proposal={quote.proposal}
                   resource={quote}
                   items={quote.line_items.filter(
                     (item) => item.type_id === InvoiceItemType.Task
