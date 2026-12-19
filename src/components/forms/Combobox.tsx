@@ -323,14 +323,19 @@ export function Combobox<T = any>({
     if (event.key === 'Tab' && nullable) {
       setIsOpen(false);
 
-      handleOptionClick({
+      // The product field remounts when its key changes. Commit after the
+      // browser has moved focus, or Chromium keeps the replacement input
+      // focused and the next characters overwrite the product key.
+      const option: Entry = {
         id: Date.now(),
         label: inputValue,
         value: inputValue,
         resource: null,
         eventType: 'internal',
         searchable: inputValue.toLowerCase(),
-      });
+      };
+
+      setTimeout(() => handleOptionClick(option), 0);
 
       return;
     }
@@ -452,7 +457,6 @@ export function Combobox<T = any>({
               border: 'none',
             }}
             data-cy="comboboxInput"
-            tabIndex={-1}
           />
 
           {!readonly && (

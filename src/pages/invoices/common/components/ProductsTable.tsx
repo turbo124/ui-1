@@ -130,7 +130,7 @@ export function ProductsTable(props: Props) {
         <Droppable droppableId="product-table">
           {(provided) => (
             <Tbody {...provided.droppableProps} innerRef={provided.innerRef}>
-              {items.map((lineItem, index) => (
+              {items.map((lineItem) => (
                 <Draggable
                   key={getLineItemIndex(lineItem)}
                   draggableId={getLineItemIndex(lineItem).toString()}
@@ -141,7 +141,6 @@ export function ProductsTable(props: Props) {
                       innerRef={provided.innerRef}
                       key={getLineItemIndex(lineItem)}
                       id={`line-item-${getLineItemIndex(lineItem)}`}
-                      tabIndex={index + 1}
                       {...provided.draggableProps}
                     >
                       {columns.map((column, columnIndex, { length }) => (
@@ -176,9 +175,7 @@ export function ProductsTable(props: Props) {
                                 {columnIndex === 0 ? (
                                   <button
                                     {...provided.dragHandleProps}
-                                    onMouseEnter={(e) =>
-                                      e.currentTarget.focus()
-                                    }
+                                    tabIndex={-1}
                                   >
                                     <AlignJustify size={18} />
                                   </button>
@@ -200,6 +197,8 @@ export function ProductsTable(props: Props) {
 
                                 {resource && (
                                   <button
+                                    type="button"
+                                    tabIndex={-1}
                                     style={{ color: colors.$3 }}
                                     className="ml-2 text-gray-600 hover:text-red-600"
                                     onClick={() => {
